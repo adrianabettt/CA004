@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulação de Cadastro</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:        #0d1f15;
+  --ink2:       #3a5c47;
+  --ink3:       #7a9e87;
+  --paper:      #edf7f1;
+  --paper2:     #daeee3;
+  --paper3:     #c6e3d0;
+  --cream:      #f5fdf8;
+  --primary:    #1e7a45;
+  --primary-bg: #d4f0e0;
+  --primary-dk: #0d3d22;
+  --primary-md: #2ea055;
+  --green:      #1a8f50;
+  --green-bg:   #d4f0e0;
+  --green-dk:   #0a3d22;
+  --red:        #c0392b;
+  --red-bg:     #fdecea;
+  --red-dk:     #5a1008;
+  --amber:      #b87a10;
+  --amber-bg:   #fdf0dc;
+  --paperdoc:   #fffdf3;
+  --paperdoc2:  #f3ecc9;
+  --border:     rgba(13,31,21,0.10);
+  --border2:    rgba(13,31,21,0.20);
+  --r:          10px;
+  --rlg:        16px;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 15% 0%,   rgba(30,122,69,.10) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(30,122,69,.07) 0%, transparent 55%);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+main { flex:1; display:flex; flex-direction:column; align-items:center; padding:2.5rem 1rem 2rem; }
+.wrap { width:100%; max-width:920px; }
+
+/* masthead */
+.masthead {
+  display:flex; align-items:flex-start; gap:16px;
+  background:var(--cream); border:0.5px solid var(--border); border-radius:var(--rlg);
+  padding:1.75rem 2rem; margin-bottom:1.25rem; box-shadow:0 2px 8px rgba(13,31,21,.07);
+  position:relative; overflow:hidden;
+}
+.masthead::before { content:''; position:absolute; left:0; top:0; bottom:0; width:5px;
+  background:linear-gradient(180deg, var(--primary) 0%, var(--primary-md) 100%); border-radius:4px 0 0 4px; }
+.masthead-icon { width:44px; height:44px; background:var(--primary-bg); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:22px; }
+.masthead-text h1 { font-size:19px; font-weight:700; color:var(--ink); margin-bottom:3px; }
+.masthead-text p  { font-size:13px; color:var(--ink2); line-height:1.5; }
+
+.briefing {
+  background:var(--amber-bg); border:0.5px solid rgba(184,122,16,.35); border-radius:var(--r);
+  padding:14px 16px; font-size:13.5px; color:#5a3a00; line-height:1.7; margin-bottom:1.25rem;
+}
+.briefing strong { font-weight:700; }
+
+.input-nome {
+  width:100%; height:50px; border:1.5px solid var(--border2); border-radius:var(--r);
+  padding:0 16px; font-size:15px; font-family:Arial,Helvetica,sans-serif;
+  background:var(--cream); color:var(--ink); outline:none; margin-bottom:1.25rem;
+  transition:border-color .15s, box-shadow .15s;
+}
+.input-nome:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(30,122,69,.15); }
+
+.btn-primary {
+  width:100%; height:52px; background:var(--primary); color:#fff; border:none;
+  border-radius:var(--r); font-size:16px; font-family:Arial,Helvetica,sans-serif; font-weight:700; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px; transition:background .15s, transform .1s;
+}
+.btn-primary:hover { background:var(--primary-dk); }
+.btn-primary:active { transform:scale(.99); }
+.btn-primary:disabled { opacity:.45; cursor:not-allowed; }
+
+/* ════════ TELA DE TRABALHO ════════ */
+#screen-trabalho { display:none; }
+
+.work-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:.85rem; gap:10px; flex-wrap:wrap; }
+.work-title { font-size:15px; font-weight:700; color:var(--ink); }
+.work-title span { color:var(--primary); }
+
+.dots { display:flex; gap:6px; }
+.dot { width:30px; height:7px; border-radius:4px; background:var(--paper3); }
+.dot.done { background:var(--primary); }
+.dot.now  { background:var(--amber); }
+
+.stat-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1rem; }
+.stat-pill { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; border-radius:999px; padding:4px 12px; border:0.5px solid; }
+.pill-prec { background:var(--primary-bg); border-color:rgba(30,122,69,.35); color:var(--primary-dk); }
+.pill-cometidos { background:var(--red-bg); border-color:rgba(192,57,43,.35); color:var(--red-dk); }
+.pill-nota { background:var(--paper2); border-color:var(--border2); color:var(--ink2); }
+
+.painel { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:1rem; }
+@media (max-width:760px){ .painel{ grid-template-columns:1fr; } }
+
+/* ficha (documento de origem) */
+.ficha-card {
+  background:var(--paperdoc); border:1px solid var(--paperdoc2); border-radius:var(--r);
+  padding:1.25rem 1.4rem; box-shadow:0 2px 8px rgba(13,31,21,.06);
+}
+.ficha-tag { font-size:10.5px; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+.ficha-empresa { font-size:16px; font-weight:700; color:var(--ink); margin-bottom:2px; }
+.ficha-sub { font-size:12px; color:var(--ink3); margin-bottom:14px; }
+.ficha-campo { padding:8px 0; border-bottom:1px dashed rgba(13,31,21,.15); }
+.ficha-campo:last-child { border-bottom:none; }
+.ficha-lbl { font-size:10.5px; font-weight:700; color:var(--ink3); text-transform:uppercase; letter-spacing:.05em; margin-bottom:2px; }
+.ficha-val { font-size:14.5px; color:var(--ink); font-weight:600; font-family:'Courier New', monospace; }
+
+/* sistema (formulário digital) */
+.sistema-card {
+  background:var(--cream); border:0.5px solid var(--border); border-radius:var(--r);
+  padding:0; box-shadow:0 2px 8px rgba(13,31,21,.06); overflow:hidden;
+}
+.sistema-topbar { background:var(--primary-dk); color:#fff; font-size:12px; font-weight:700; padding:9px 16px; display:flex; align-items:center; gap:8px; }
+.sistema-topbar .dotred,.sistema-topbar .dotyel,.sistema-topbar .dotgrn{ width:8px; height:8px; border-radius:50%; }
+.sistema-topbar .dotred{ background:#e0605a; } .sistema-topbar .dotyel{ background:#e5c158; } .sistema-topbar .dotgrn{ background:#6cc285; }
+.sistema-body { padding:1.1rem 1.3rem; }
+.campo-row { margin-bottom:11px; }
+.campo-row label { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:var(--ink2); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+.status-icon { font-size:12px; }
+.campo-input {
+  width:100%; height:38px; padding:0 12px; font-size:14px; font-family:Arial,Helvetica,sans-serif;
+  border:1.5px solid var(--border2); border-radius:8px; background:#fff; color:var(--ink); outline:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+.campo-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(30,122,69,.12); }
+.campo-input.ok   { border-color:var(--green); background:var(--green-bg); }
+.campo-input.bad  { border-color:var(--red); background:var(--red-bg); }
+.campo-input:disabled { opacity:.75; cursor:default; }
+
+.mini-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:1rem; }
+.ms-cell { background:var(--cream); border:0.5px solid var(--border); border-radius:var(--r); padding:8px 6px; text-align:center; }
+.ms-num { display:block; font-size:17px; font-weight:700; color:var(--ink); }
+.ms-lbl { font-size:9.5px; color:var(--ink3); text-transform:uppercase; letter-spacing:.04em; }
+
+/* ════════ RESULTADO ════════ */
+#screen-resultado { display:none; text-align:center; }
+.result-card { background:var(--cream); border:0.5px solid var(--border); border-radius:var(--rlg);
+  padding:2.25rem 2rem; margin-bottom:1rem; box-shadow:0 2px 10px rgba(13,31,21,.07); }
+.result-card h2 { font-size:21px; font-weight:700; margin-bottom:.25rem; }
+.result-card .aluno { font-size:14px; color:var(--ink2); font-style:italic; margin-bottom:1.5rem; }
+.nota-big { font-size:74px; font-weight:700; line-height:1; margin-bottom:.3rem; }
+.nota-conceito { font-size:15.5px; font-weight:600; margin-bottom:1.75rem; }
+
+.detail-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:1.5rem; text-align:left; }
+.detail-block { background:var(--paper); border:0.5px solid var(--border); border-radius:var(--r); padding:14px 16px; }
+.detail-block .db-num { font-size:26px; font-weight:700; color:var(--ink); display:block; }
+.detail-block .db-lbl { font-size:11.5px; color:var(--ink3); text-transform:uppercase; letter-spacing:.04em; }
+.detail-block .db-sub { font-size:11.5px; color:var(--ink2); margin-top:3px; }
+
+.clientes-table { width:100%; border-collapse:collapse; font-size:12.8px; margin-bottom:1.5rem; text-align:left; }
+.clientes-table th { font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink3); padding:6px 8px; border-bottom:2px solid var(--border); }
+.clientes-table td { padding:7px 8px; border-bottom:1px dashed var(--border); }
+
+.score-breakdown { background:var(--primary-bg); border:0.5px solid rgba(30,122,69,.3); border-radius:var(--r);
+  padding:14px 16px; margin-bottom:1.5rem; text-align:left; font-size:13px; color:var(--primary-dk); line-height:1.8; }
+.score-breakdown strong { font-weight:700; }
+
+.btn-print { width:100%; height:46px; background:var(--cream); color:var(--ink); border:0.5px solid var(--border2);
+  border-radius:var(--r); font-size:14px; font-weight:600; cursor:pointer; margin-bottom:8px; transition:background .15s; }
+.btn-print:hover { background:var(--paper2); }
+.btn-restart { width:100%; height:46px; background:var(--primary); color:#fff; border:none;
+  border-radius:var(--r); font-size:14px; font-weight:700; cursor:pointer; transition:background .15s; }
+.btn-restart:hover { background:var(--primary-dk); }
+
+footer { background:var(--primary-dk); border-top:0.5px solid var(--border); padding:14px 1rem; text-align:center;
+  font-size:12px; color:rgba(255,255,255,.7); line-height:1.7; }
+footer strong { color:#fff; font-weight:600; }
+
+@media print {
+  body { background:#fff; }
+  main { padding:.5rem; }
+  .btn-print, .btn-restart { display:none !important; }
+  #screen-start, #screen-trabalho { display:none !important; }
+  #screen-resultado { display:block !important; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="wrap">
+
+<!-- ══════ TELA INICIAL ══════ -->
+<div id="screen-start">
+  <div class="masthead">
+    <div class="masthead-icon">💼</div>
+    <div class="masthead-text">
+      <h1>Simulação de Cadastro</h1>
+      <p>Pratique a digitação como em um trabalho real, cadastrando clientes em um sistema.</p>
+    </div>
+  </div>
+
+  <div class="briefing">
+    💼 <strong>Sua tarefa:</strong> você foi contratado(a) para cadastrar clientes no sistema da empresa. Você vai receber <strong>3 fichas</strong> preenchidas na recepção e precisa digitar os dados no sistema <strong>exatamente como aparecem</strong>, mesmas abreviações e pontuação. Em um trabalho real, errar um CPF ou e-mail pode causar problemas para o cliente, então capricho conta muito!
+  </div>
+
+  <input class="input-nome" id="input-nome" type="text" placeholder="Digite seu nome completo antes de começar…" autocomplete="off">
+
+  <button class="btn-primary" id="btn-start" disabled>
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    Começar
+  </button>
+</div>
+
+<!-- ══════ TELA DE TRABALHO ══════ -->
+<div id="screen-trabalho">
+  <div class="work-bar">
+    <div class="work-title">Cliente <span id="ficha-num">1</span> de <span id="ficha-total">3</span></div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="stat-pills">
+    <div class="stat-pill pill-prec">Precisão atual: <span id="pill-prec">100%</span></div>
+    <div class="stat-pill pill-cometidos">Erros cometidos: <span id="pill-cometidos">0</span></div>
+    <div class="stat-pill pill-nota">Nota estimada: <span id="pill-nota">10,0</span></div>
+  </div>
+
+  <div class="painel">
+    <div class="ficha-card">
+      <div class="ficha-tag">📋 Ficha preenchida na recepção</div>
+      <div class="ficha-empresa" id="ficha-empresa">—</div>
+      <div class="ficha-sub" id="ficha-sub">—</div>
+      <div id="ficha-campos"></div>
+    </div>
+
+    <div class="sistema-card">
+      <div class="sistema-topbar"><span class="dotred"></span><span class="dotyel"></span><span class="dotgrn"></span>&nbsp;&nbsp;Sistema ERP — Cadastro de Clientes</div>
+      <div class="sistema-body" id="sistema-campos"></div>
+    </div>
+  </div>
+
+  <div class="mini-stats">
+    <div class="ms-cell"><span class="ms-num" id="ms-ok">0</span><span class="ms-lbl">corretos</span></div>
+    <div class="ms-cell"><span class="ms-num" id="ms-total">0</span><span class="ms-lbl">total chars</span></div>
+    <div class="ms-cell"><span class="ms-num" id="ms-cometidos" style="color:var(--red-dk)">0</span><span class="ms-lbl">cometidos</span></div>
+    <div class="ms-cell"><span class="ms-num" id="ms-clientes">0/3</span><span class="ms-lbl">cadastrados</span></div>
+  </div>
+
+  <button class="btn-primary" id="btn-salvar">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    SALVAR CADASTRO
+  </button>
+</div>
+
+<!-- ══════ RESULTADO ══════ -->
+<div id="screen-resultado">
+  <div class="result-card">
+    <h2>Seu Desempenho</h2>
+    <p class="aluno" id="res-aluno"></p>
+
+    <div class="nota-big" id="res-nota">—</div>
+    <div class="nota-conceito" id="res-conceito"></div>
+
+    <div class="detail-grid">
+      <div class="detail-block"><span class="db-num" id="rd-ok" style="color:var(--green)">0</span><span class="db-lbl">Caracteres corretos</span><div class="db-sub" id="rd-ok-sub"></div></div>
+      <div class="detail-block"><span class="db-num" id="rd-prec">100%</span><span class="db-lbl">Precisão final</span><div class="db-sub">nos 3 cadastros</div></div>
+      <div class="detail-block"><span class="db-num" id="rd-cometidos" style="color:var(--red-dk)">0</span><span class="db-lbl">Erros cometidos no total</span><div class="db-sub" id="rd-cometidos-sub"></div></div>
+      <div class="detail-block"><span class="db-num" id="rd-clientes">3</span><span class="db-lbl">Clientes cadastrados</span><div class="db-sub">expediente completo</div></div>
+    </div>
+
+    <table class="clientes-table">
+      <thead><tr><th>Cliente</th><th>Precisão</th><th>Erros cometidos</th></tr></thead>
+      <tbody id="clientes-tbody"></tbody>
+    </table>
+
+    <div class="score-breakdown" id="score-breakdown"></div>
+
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+    <button class="btn-restart" id="btn-restart">🔁 Novo expediente</button>
+  </div>
+</div>
+
+</div>
+</main>
+
+<footer>
+  <strong>Disciplina de Informática — Profª Adriana Bett Terebinto</strong><br>
+  &nbsp;·&nbsp; Simulação de Cadastro
+</footer>
+
+<script>
+// ══════ CONFIGURAÇÃO DE PONTUAÇÃO ══════
+const ERROS_LIVRES_POR_FICHA = 3;
+const DESCONTO_POR_ERRO      = 0.12;
+const DESCONTO_MAXIMO        = 5.0;
+
+// ══════ BANCO DE FICHAS ══════
+const FICHAS = [
+  { empresa:"Bella Moda", sub:"Loja de Roupas — Ficha de Cliente Nova",
+    campos:[
+      {key:'nome',   lbl:'Nome completo',      valor:'Mariana Aparecida Souza'},
+      {key:'nasc',   lbl:'Data de nascimento', valor:'14/03/1998'},
+      {key:'cpf',    lbl:'CPF',                valor:'045.821.367-90'},
+      {key:'tel',    lbl:'Telefone/Celular',   valor:'(49) 99876-5432'},
+      {key:'email',  lbl:'E-mail',             valor:'mariana.souza98@gmail.com'},
+      {key:'end',    lbl:'Endereço',           valor:'Rua das Flores, 245 - Bairro Centro'},
+      {key:'cidade', lbl:'Cidade/UF',          valor:'São Lourenço do Oeste/SC'},
+    ]},
+  { empresa:"Clínica Vida Saudável", sub:"Recepção — Ficha de Paciente Novo",
+    campos:[
+      {key:'nome',   lbl:'Nome completo',      valor:'Carlos Eduardo Pereira'},
+      {key:'nasc',   lbl:'Data de nascimento', valor:'02/11/1975'},
+      {key:'cpf',    lbl:'CPF',                valor:'312.456.789-11'},
+      {key:'tel',    lbl:'Telefone/Celular',   valor:'(49) 3344-1122'},
+      {key:'email',  lbl:'E-mail',             valor:'carlos.pereira@hotmail.com'},
+      {key:'end',    lbl:'Endereço',           valor:'Av. Brasil, 1020 - Bairro São Cristóvão'},
+      {key:'cidade', lbl:'Cidade/UF',          valor:'Chapecó/SC'},
+    ]},
+  { empresa:"Pet Shop Amigo Fiel", sub:"Balcão — Ficha de Tutor Novo",
+    campos:[
+      {key:'nome',   lbl:'Nome completo',      valor:'Juliana Ribeiro Martins'},
+      {key:'nasc',   lbl:'Data de nascimento', valor:'27/07/2003'},
+      {key:'cpf',    lbl:'CPF',                valor:'098.765.432-10'},
+      {key:'tel',    lbl:'Telefone/Celular',   valor:'(49) 98877-6655'},
+      {key:'email',  lbl:'E-mail',             valor:'ju.martins07@outlook.com'},
+      {key:'end',    lbl:'Endereço',           valor:'Rua Sete de Setembro, 88 - Bairro Industrial'},
+      {key:'cidade', lbl:'Cidade/UF',          valor:'São Lourenço do Oeste/SC'},
+    ]},
+];
+
+const TOTAL_CHARS = FICHAS.reduce((s,f)=> s + f.campos.reduce((s2,c)=> s2 + c.valor.length, 0), 0);
+const ERROS_LIVRES_TOTAL = ERROS_LIVRES_POR_FICHA * FICHAS.length;
+
+// ══════ ESTADO ══════
+let alunoNome = "";
+let fichaAtual = 0;
+let errosCometidos = 0;
+let prevValues = {};           // "campoKey" -> valor anterior do campo (reset por ficha)
+let resultadosFicha = [];      // { empresa, ok, total, errCometidosNestaFicha }
+let errosAntesDestaFicha = 0;
+
+// ══════ TELA INICIAL ══════
+document.getElementById('input-nome').addEventListener('input', function(){
+  document.getElementById('btn-start').disabled = !this.value.trim();
+});
+
+document.getElementById('btn-start').onclick = function(){
+  const nome = document.getElementById('input-nome').value.trim();
+  if(!nome) return;
+  alunoNome = nome;
+  fichaAtual = 0;
+  errosCometidos = 0;
+  resultadosFicha = [];
+  show('screen-trabalho');
+  renderFicha();
+};
+
+function show(id){
+  ['screen-start','screen-trabalho','screen-resultado'].forEach(s=>{
+    document.getElementById(s).style.display = s===id ? 'block' : 'none';
+  });
+}
+
+// ══════ RENDER DOTS ══════
+function renderDots(){
+  const dots = document.getElementById('dots');
+  dots.innerHTML = '';
+  FICHAS.forEach((_,i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < fichaAtual ? ' done' : (i === fichaAtual ? ' now' : ''));
+    dots.appendChild(d);
+  });
+}
+
+// ══════ RENDER FICHA ATUAL ══════
+function renderFicha(){
+  const f = FICHAS[fichaAtual];
+  document.getElementById('ficha-num').textContent = fichaAtual + 1;
+  document.getElementById('ficha-total').textContent = FICHAS.length;
+  document.getElementById('ficha-empresa').textContent = f.empresa;
+  document.getElementById('ficha-sub').textContent = f.sub;
+  renderDots();
+
+  document.getElementById('ficha-campos').innerHTML = f.campos.map(c => `
+    <div class="ficha-campo">
+      <div class="ficha-lbl">${c.lbl}</div>
+      <div class="ficha-val">${c.valor}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('sistema-campos').innerHTML = f.campos.map(c => `
+    <div class="campo-row">
+      <label>${c.lbl} <span class="status-icon" id="icon-${c.key}"></span></label>
+      <input type="text" class="campo-input" id="campo-${c.key}" data-key="${c.key}"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    </div>
+  `).join('');
+
+  prevValues = {};
+  f.campos.forEach(c => {
+    prevValues[c.key] = '';
+    const input = document.getElementById('campo-' + c.key);
+    input.addEventListener('input', onCampoInput);
+    input.addEventListener('paste', e => e.preventDefault());
+  });
+
+  errosAntesDestaFicha = errosCometidos;
+  document.getElementById('ms-clientes').textContent = fichaAtual + '/' + FICHAS.length;
+  atualizarStatsLive();
+  const first = document.querySelector('.campo-input');
+  if(first) first.focus();
+}
+
+// ══════ INPUT EM CAMPO ══════
+function onCampoInput(e){
+  const key = e.target.dataset.key;
+  const f = FICHAS[fichaAtual];
+  const campo = f.campos.find(c => c.key === key);
+  const target = campo.valor;
+  const val = e.target.value;
+  const prev = prevValues[key] || '';
+
+  if(val.length > prev.length){
+    for(let i = prev.length; i < val.length; i++){
+      if(i < target.length && val[i] !== target[i]) errosCometidos++;
+    }
+  }
+  prevValues[key] = val;
+
+  const okSoFar = val.length > 0 && target.slice(0, val.length) === val;
+  const icon = document.getElementById('icon-' + key);
+  e.target.classList.remove('ok','bad');
+  if(val.length === 0){ icon.textContent = ''; }
+  else if(okSoFar){ icon.textContent = '✓'; e.target.classList.add('ok'); }
+  else { icon.textContent = '✗'; e.target.classList.add('bad'); }
+
+  atualizarStatsLive();
+}
+
+// ══════ STATS EM TEMPO REAL ══════
+function compararCampo(typed, target){
+  let ok = 0;
+  const len = Math.min(typed.length, target.length);
+  for(let i=0;i<len;i++) if(typed[i]===target[i]) ok++;
+  return ok;
+}
+
+function atualizarStatsLive(){
+  const f = FICHAS[fichaAtual];
+  let okFichaAtual = 0, totalFichaAtual = 0, typedLenFichaAtual = 0;
+  f.campos.forEach(c => {
+    const input = document.getElementById('campo-' + c.key);
+    const val = input ? input.value : '';
+    okFichaAtual += compararCampo(val, c.valor);
+    totalFichaAtual += c.valor.length;
+    typedLenFichaAtual += val.length;
+  });
+
+  const okAnteriores = resultadosFicha.reduce((s,r)=> s + r.ok, 0);
+  const okGlobalEstimado = okAnteriores + okFichaAtual;
+  const precPct = typedLenFichaAtual > 0 ? Math.round((okFichaAtual / Math.min(typedLenFichaAtual, totalFichaAtual)) * 100) : 100;
+
+  const { notaFinal } = calcularNota(okGlobalEstimado, TOTAL_CHARS, errosCometidos);
+
+  document.getElementById('pill-prec').textContent = precPct + '%';
+  document.getElementById('pill-cometidos').textContent = errosCometidos;
+  document.getElementById('pill-nota').textContent = notaFinal.toFixed(1).replace('.', ',');
+
+  document.getElementById('ms-ok').textContent = okGlobalEstimado;
+  document.getElementById('ms-total').textContent = TOTAL_CHARS;
+  document.getElementById('ms-cometidos').textContent = errosCometidos;
+}
+
+function calcularNota(ok, total, cometidos){
+  const notaBase = total > 0 ? (ok/total)*10 : 0;
+  const penalizaveis = Math.max(0, cometidos - ERROS_LIVRES_TOTAL);
+  const desconto = Math.min(DESCONTO_MAXIMO, penalizaveis * DESCONTO_POR_ERRO);
+  const notaFinal = Math.max(0, notaBase - desconto);
+  return { notaBase, desconto, notaFinal, penalizaveis };
+}
+
+// ══════ SALVAR CADASTRO ══════
+document.getElementById('btn-salvar').onclick = function(){
+  const f = FICHAS[fichaAtual];
+  let ok = 0, total = 0;
+  f.campos.forEach(c => {
+    const input = document.getElementById('campo-' + c.key);
+    const val = input.value;
+    total += c.valor.length;
+    for(let i=0;i<c.valor.length;i++){
+      if(i < val.length && val[i] === c.valor[i]) ok++;
+    }
+    input.disabled = true;
+  });
+
+  resultadosFicha.push({
+    empresa: f.empresa,
+    ok, total,
+    errCometidosNestaFicha: errosCometidos - errosAntesDestaFicha
+  });
+
+  if(fichaAtual < FICHAS.length - 1){
+    fichaAtual++;
+    renderFicha();
+  } else {
+    mostrarResultadoFinal();
+  }
+};
+
+// ══════ RESULTADO FINAL ══════
+function mostrarResultadoFinal(){
+  const okTotal = resultadosFicha.reduce((s,r)=> s + r.ok, 0);
+  const { notaBase, desconto, notaFinal, penalizaveis } = calcularNota(okTotal, TOTAL_CHARS, errosCometidos);
+  const nota = parseFloat(notaFinal.toFixed(1));
+  const precisao = Math.round((okTotal/TOTAL_CHARS)*100);
+
+  const cor = nota >= 7 ? 'var(--green)' : nota >= 5 ? 'var(--amber)' : 'var(--red)';
+  const conceito = nota >= 9 ? '🏆 Excelente — Atendente nota 10!'
+                 : nota >= 7 ? '😊 Bom — Pronto(a) para o trabalho!'
+                 : nota >= 5 ? '😐 Regular — Cuidado com a precisão!'
+                             : '😟 Insuficiente — Revise a digitação de dados!';
+
+  document.getElementById('res-aluno').textContent = alunoNome;
+  document.getElementById('res-nota').textContent = nota.toFixed(1).replace('.',',');
+  document.getElementById('res-nota').style.color = cor;
+  document.getElementById('res-conceito').textContent = conceito;
+  document.getElementById('res-conceito').style.color = cor;
+
+  document.getElementById('rd-ok').textContent = okTotal;
+  document.getElementById('rd-ok-sub').textContent = `de ${TOTAL_CHARS} caracteres totais`;
+  document.getElementById('rd-prec').textContent = precisao + '%';
+  document.getElementById('rd-prec').style.color = cor;
+  document.getElementById('rd-cometidos').textContent = errosCometidos;
+  document.getElementById('rd-cometidos-sub').textContent = `${ERROS_LIVRES_TOTAL} primeiros não descontam`;
+  document.getElementById('rd-clientes').textContent = FICHAS.length;
+
+  document.getElementById('clientes-tbody').innerHTML = resultadosFicha.map(r => {
+    const p = Math.round((r.ok/r.total)*100);
+    return `<tr><td>${r.empresa}</td><td>${p}%</td><td>${r.errCometidosNestaFicha}</td></tr>`;
+  }).join('');
+
+  let descontoHtml = '';
+  if(errosCometidos > ERROS_LIVRES_TOTAL){
+    descontoHtml = `Erros cometidos: <strong>${errosCometidos}</strong> (${ERROS_LIVRES_TOTAL} primeiros são de graça → restam <strong>${penalizaveis}</strong> penalizáveis)<br>
+      Desconto: ${penalizaveis} × ${DESCONTO_POR_ERRO.toFixed(2).replace('.',',')} = <strong>−${desconto.toFixed(1).replace('.',',')} pontos</strong>${desconto >= DESCONTO_MAXIMO ? ' (desconto máximo atingido)' : ''}<br>`;
+  } else {
+    descontoHtml = `Erros cometidos: <strong>${errosCometidos}</strong> — dentro da franquia de ${ERROS_LIVRES_TOTAL}, sem desconto. 🎉<br>`;
+  }
+
+  document.getElementById('score-breakdown').innerHTML =
+    `<strong>Como sua nota foi calculada:</strong><br>
+    Nota base (precisão dos 3 cadastros): ${okTotal} ÷ ${TOTAL_CHARS} × 10 = <strong>${notaBase.toFixed(1).replace('.',',')}</strong><br>
+    ${descontoHtml}
+    Nota final: ${notaBase.toFixed(1).replace('.',',')} − ${desconto.toFixed(1).replace('.',',')} = <strong style="font-size:16px">${nota.toFixed(1).replace('.',',')} pontos</strong>`;
+
+  show('screen-resultado');
+}
+
+// ══════ REINICIAR ══════
+document.getElementById('btn-restart').onclick = function(){
+  alunoNome = ""; fichaAtual = 0; errosCometidos = 0; resultadosFicha = [];
+  document.getElementById('input-nome').value = '';
+  document.getElementById('btn-start').disabled = true;
+  show('screen-start');
+};
+</script>
+</body>
+</html>
